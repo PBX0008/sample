@@ -278,6 +278,9 @@
       const card = document.createElement('article');
       card.className = `test-card${test.locked ? ' locked-card' : ''}`;
       card.__stats = s;
+      const lockedOverlay = test.locked
+        ? `<div class="locked-watermark" aria-hidden="true"><span class="locked-text">LOCKED</span><span class="material-symbols-outlined locked-icon">lock</span></div>`
+        : '';
       card.innerHTML = `
         <div class="test-card-head">
           <h2>${escapeHTML(test.title || 'Untitled Test')}</h2>
@@ -294,6 +297,7 @@
             <div class="meter-core"><strong data-meter-label>0%</strong><span>Correct</span></div>
           </div>
         </div>
+        ${lockedOverlay}
         <div class="card-actions"></div>`;
 
       const actions = card.querySelector('.card-actions');
