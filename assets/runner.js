@@ -4,8 +4,8 @@
   const STATE_KEY = 'nclex-clean-run-state-v1';
   const params = new URLSearchParams(location.search);
   const testId = params.get('id') || 'unknown-test';
-  const file = params.get('file') || '';
-  const title = params.get('title') || 'NCLEX RN Test';
+  let file = params.get('file') || '';
+  let title = params.get('title') || 'NCLEX RN Test';
   const reviewRequested = params.get('review') === '1';
   const frame = document.getElementById('testFrame');
   const loading = document.getElementById('loadingScreen');
@@ -55,6 +55,9 @@
   function readSnapshot() {
     if (!ready) return null;
     try {
+      // Commit the current wall-clock interval before reading state so saving,
+      // pausing and finishing cannot lose the last fraction of a timer interval.
+      evalInFrame(`if(typeof flushTimer === 'function') flushTimer();`);
       return JSON.parse(evalInFrame(`JSON.stringify({
         currentIndex:qIndex,
         score:score,
@@ -270,11 +273,22 @@
   }
 
   async function load() {
-    if (!file || file.includes('..')) {
-      document.getElementById('loadingText').textContent = 'Invalid question file.';
-      return;
-    }
     try {
+      const catalogResponse = await fetch('data/tests.json', { cache: 'no-store' });
+      if (!catalogResponse.ok) throw new Error(`Catalog HTTP ${catalogResponse.status}`);
+      const catalog = await catalogResponse.json();
+      const pack = Array.isArray(catalog) ? catalog.find((item) => item && item.id === testId) : null;
+      if (!pack || pack.locked) {
+        document.getElementById('loadingText').textContent = 'This question pack is locked.';
+        setTimeout(() => location.replace('main.html'), 900);
+        return;
+      }
+      file = String(pack.file || '');
+      title = String(pack.title || title || 'NCLEX RN Test');
+      if (!file || file.includes('..')) {
+        document.getElementById('loadingText').textContent = 'Invalid question file.';
+        return;
+      }
       const response = await fetch(file, { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();

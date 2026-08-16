@@ -38,7 +38,6 @@
   }
 
   function statsFor(test) {
-    if (test?.locked) return { total:0, attempted:0, correct:0, incorrect:0, partial:0, finished:false, status:'locked' };
     const state = runStates[test.id];
     const result = results[test.id];
     if (state && !state.finished) {
@@ -64,7 +63,6 @@
   }
 
   function statusInfo(status) {
-    if (status === 'locked') return { icon:'lock', label:'LOCKED' };
     if (status === 'completed') return { icon:'verified', label:'Completed' };
     if (status === 'progress') return { icon:'play_circle', label:'In progress' };
     return { icon:'fiber_new', label:'New' };
@@ -140,15 +138,18 @@
 
     const meter = card.querySelector('.card-meter');
     if (meter) {
+      const locked = card.classList.contains('locked-card');
       if (classified <= 0) {
-        meter.style.background = '#9eb1c5';
+        meter.style.background = locked ? '#a8a8a8' : '#9eb1c5';
       } else {
         const correctTarget = (s.correct / classified) * 360;
         const incorrectTarget = ((s.correct + s.incorrect) / classified) * 360;
         const cEnd = correctTarget * progress;
         const iEnd = incorrectTarget * progress;
         const pEnd = 360 * progress;
-        meter.style.background = `conic-gradient(var(--green) 0 ${cEnd}deg,var(--red) ${cEnd}deg ${iEnd}deg,var(--yellow) ${iEnd}deg ${pEnd}deg,#9eb1c5 ${pEnd}deg 360deg)`;
+        meter.style.background = locked
+          ? `conic-gradient(#4a4a4a 0 ${cEnd}deg,#777 ${cEnd}deg ${iEnd}deg,#aaa ${iEnd}deg ${pEnd}deg,#d0d0d0 ${pEnd}deg 360deg)`
+          : `conic-gradient(var(--green) 0 ${cEnd}deg,var(--red) ${cEnd}deg ${iEnd}deg,var(--yellow) ${iEnd}deg ${pEnd}deg,#9eb1c5 ${pEnd}deg 360deg)`;
       }
     }
   }
@@ -276,11 +277,10 @@
       const s = statsFor(test);
       const status = statusInfo(s.status);
       const card = document.createElement('article');
-      card.className = `test-card${test.locked ? ' locked-card' : ''}`;
+      const isLocked = Boolean(test.locked);
+      card.className = `test-card${isLocked ? ' locked-card' : ''}`;
       card.__stats = s;
-      const lockedOverlay = test.locked
-        ? `<div class="locked-watermark" aria-hidden="true"><span class="locked-text">LOCKED</span><span class="material-symbols-outlined locked-icon">lock</span></div>`
-        : '';
+      if (isLocked) card.setAttribute('aria-label', `${test.title || 'Question pack'} — locked`);
       card.innerHTML = `
         <div class="test-card-head">
           <h2>${escapeHTML(test.title || 'Untitled Test')}</h2>
@@ -297,18 +297,17 @@
             <div class="meter-core"><strong data-meter-label>0%</strong><span>Correct</span></div>
           </div>
         </div>
-        ${lockedOverlay}
+        ${isLocked ? '<div class="locked-overlay" aria-hidden="true"><strong>LOCKED</strong><span class="material-symbols-outlined">lock</span></div>' : ''}
         <div class="card-actions"></div>`;
 
       const actions = card.querySelector('.card-actions');
-      if (test.locked) {
-        const locked = document.createElement('button');
-        locked.className = 'card-action single locked-action';
-        locked.type = 'button';
-        locked.disabled = true;
-        locked.setAttribute('aria-label', `${test.title || 'Question pack'} locked`);
-        locked.innerHTML = '<span class="material-symbols-outlined">lock</span>LOCKED';
-        actions.append(locked);
+      if (isLocked) {
+        const lockedStart = document.createElement('button');
+        lockedStart.className = 'card-action single locked-action';
+        lockedStart.disabled = true;
+        lockedStart.setAttribute('aria-label', `${test.title || 'Question pack'} is locked`);
+        lockedStart.innerHTML = '<span class="material-symbols-outlined">rocket_launch</span>Start';
+        actions.append(lockedStart);
       } else if (s.status === 'progress') {
         const resume = document.createElement('button');
         resume.className = 'card-action';

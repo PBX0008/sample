@@ -1904,8 +1904,6 @@ body.text-size-3 { --desktop-content-size: 19px; --desktop-content-line: 1.72; }
 }
 
 </style>
-  <script src="assets/auth.js"></script>
-  <script>window.PBXAuth && window.PBXAuth.requireValidAccess();</script>
 </head>
 
 <body>
@@ -2184,6 +2182,7 @@ body.text-size-3 { --desktop-content-size: 19px; --desktop-content-line: 1.72; }
 let DATA={questionList:[]};
 let qIndex=0, selected=[], score=0, total=0, sec=0;
 let timer=null, questionsLoaded=false;
+let timerStartedAt=0, timerBaseSeconds=0, timerQuestionIndex=-1, timerQuestionBaseSeconds=0;
 let showScore=true, showTime=true, showQuestionNumbers=true;
 let practiceMode='tutored', reviewMode=false;
 let currentFileBaseName="";
@@ -2209,23 +2208,46 @@ function formatExplanation(t){
   return text;
 }
 
+function flushTimer(){
+  if(!timerStartedAt) return;
+  const elapsed = Math.max(0, Math.floor((Date.now() - timerStartedAt) / 1000));
+  sec = timerBaseSeconds + elapsed;
+
+  const q = DATA.questionList[timerQuestionIndex];
+  if(q){
+    // This timer was started only while the question was active. Commit its
+    // elapsed time even if Check just marked the question submitted before
+    // stopTimer() gets a chance to flush the final interval.
+    q.timeTaken = timerQuestionBaseSeconds + elapsed;
+  }
+  updateTopBar();
+}
+
 function startTimer(){
-  if(timer || !questionsLoaded) return;
-  timer = setInterval(()=>{
-    sec++;
-    const q = DATA.questionList[qIndex];
-    if(q && !q.submitted) {
-      q.timeTaken = (q.timeTaken || 0) + 1;
-    }
-    updateTopBar();
-  }, 1000);
+  if(!questionsLoaded) return;
+  if(timer && timerQuestionIndex === qIndex) return;
+  if(timer || timerStartedAt) stopTimer();
+
+  const q = DATA.questionList[qIndex];
+  if(!q || reviewMode || (practiceMode === 'tutored' && q.submitted)) return;
+
+  timerStartedAt = Date.now();
+  timerBaseSeconds = Math.max(0, Number(sec) || 0);
+  timerQuestionIndex = qIndex;
+  timerQuestionBaseSeconds = Math.max(0, Number(q.timeTaken) || 0);
+  timer = setInterval(flushTimer, 250);
 }
 
 function stopTimer(){
+  if(timerStartedAt) flushTimer();
   if(timer){
     clearInterval(timer);
     timer = null;
   }
+  timerStartedAt = 0;
+  timerBaseSeconds = Math.max(0, Number(sec) || 0);
+  timerQuestionIndex = -1;
+  timerQuestionBaseSeconds = 0;
 }
 
 function syncTimerForCurrentQuestion(){
@@ -2237,6 +2259,7 @@ function syncTimerForCurrentQuestion(){
   if(practiceMode === 'tutored' && q.submitted){
     stopTimer();
   } else {
+    if(timer && timerQuestionIndex !== qIndex) stopTimer();
     startTimer();
   }
 }
@@ -2355,14 +2378,14 @@ function toggleFullscreen() {
 
 function getActualTimeSpentSeconds(q){
   if(!q) return 0;
-  // Some restored questions contain finalTimeTaken: 0 even when timeTaken is non-zero.
-  // Use the greatest valid stored per-question duration so the individual result box
-  // always reports the time actually spent on that question.
-  const names = ['finalTimeTaken','timeTaken','timeSpent','timeSpentSeconds','spentSeconds'];
-  const values = names
-    .map(name => Number(q[name]))
-    .filter(value => Number.isFinite(value) && value >= 0);
-  return values.length ? Math.max(...values.map(value => Math.round(value))) : 0;
+  // Only session timing fields are valid here. Imported NCLEX JSON can contain
+  // historical `timeSpent` values from another attempt; those must never appear
+  // as the learner's time in the current PBX session.
+  const finalValue = Number(q.finalTimeTaken);
+  const liveValue = Number(q.timeTaken);
+  const validFinal = Number.isFinite(finalValue) && finalValue >= 0 ? finalValue : 0;
+  const validLive = Number.isFinite(liveValue) && liveValue >= 0 ? liveValue : 0;
+  return Math.max(0, Math.round(Math.max(validFinal, validLive)));
 }
 
 function formatSecondsShort(seconds){
@@ -2919,13 +2942,14 @@ function render(){
 function check(){
   const q = DATA.questionList[qIndex];
   if(reviewMode || !q || q.submitted || practiceMode === 'untutored') return;
+  // Freeze and commit the active question timer before storing its final time.
+  stopTimer();
   q.finalTimeTaken = getActualTimeSpentSeconds(q);
   q.submitted = true;
   q.lastUpdated = new Date().toISOString();
   scoreQuestion(q);
   recalculateScoreTotals();
   const correct = q.correctAnswer.split(",").map(x => +x - 1);
-  stopTimer();
   render();
   updateAdaptiveResultBox(q, selected, correct, true);
   requestAnimationFrame(() => requestAnimationFrame(scrollMobileResultToTop));
@@ -3211,6 +3235,7 @@ function loadFile(e){
         q.submitted = false;
         q.userAnswer = [];
         q.timeTaken = 0;
+        q.finalTimeTaken = 0;
         q.questionId = q.questionId || "QID-0000";
         q.renderedQuestionText = null;
         q.renderedExplanationText = null;

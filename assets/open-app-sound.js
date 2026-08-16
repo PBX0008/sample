@@ -11,7 +11,6 @@
   sound.preload = 'auto';
 
   launchButton.addEventListener('click', event => {
-    // The authentication handler runs first and cancels locked launches.
     if (event.defaultPrevented || launchButton.getAttribute('aria-disabled') === 'true') return;
     if (launchButton.dataset.opening === 'true') {
       event.preventDefault();
