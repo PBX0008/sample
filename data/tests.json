@@ -1,0 +1,15 @@
+[
+  {
+    "id": "sample",
+    "title": "SAMPLE",
+    "file": "questions/SAMPLE.json",
+    "format": "json",
+    "order": 1,
+    "questions": 60,
+    "description": "60 questions",
+    "tags": [
+      "NCLEX-RN",
+      "Sample Test"
+    ]
+  }
+]
