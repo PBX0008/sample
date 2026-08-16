@@ -38,6 +38,7 @@
   }
 
   function statsFor(test) {
+    if (test?.locked) return { total:0, attempted:0, correct:0, incorrect:0, partial:0, finished:false, status:'locked' };
     const state = runStates[test.id];
     const result = results[test.id];
     if (state && !state.finished) {
@@ -63,6 +64,7 @@
   }
 
   function statusInfo(status) {
+    if (status === 'locked') return { icon:'lock', label:'LOCKED' };
     if (status === 'completed') return { icon:'verified', label:'Completed' };
     if (status === 'progress') return { icon:'play_circle', label:'In progress' };
     return { icon:'fiber_new', label:'New' };
@@ -274,7 +276,7 @@
       const s = statsFor(test);
       const status = statusInfo(s.status);
       const card = document.createElement('article');
-      card.className = 'test-card';
+      card.className = `test-card${test.locked ? ' locked-card' : ''}`;
       card.__stats = s;
       card.innerHTML = `
         <div class="test-card-head">
@@ -295,7 +297,15 @@
         <div class="card-actions"></div>`;
 
       const actions = card.querySelector('.card-actions');
-      if (s.status === 'progress') {
+      if (test.locked) {
+        const locked = document.createElement('button');
+        locked.className = 'card-action single locked-action';
+        locked.type = 'button';
+        locked.disabled = true;
+        locked.setAttribute('aria-label', `${test.title || 'Question pack'} locked`);
+        locked.innerHTML = '<span class="material-symbols-outlined">lock</span>LOCKED';
+        actions.append(locked);
+      } else if (s.status === 'progress') {
         const resume = document.createElement('button');
         resume.className = 'card-action';
         resume.innerHTML = '<span class="material-symbols-outlined">play_arrow</span>Resume';

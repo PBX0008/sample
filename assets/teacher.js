@@ -44,7 +44,7 @@
       const catalogResponse = await fetch('data/tests.json', { cache: 'no-store' });
       if (!catalogResponse.ok) throw new Error('Unable to load question catalog.');
       const catalog = await catalogResponse.json();
-      const packs = Array.isArray(catalog) ? catalog : [];
+      const packs = Array.isArray(catalog) ? catalog.filter((pack) => !pack?.locked && pack?.file) : [];
 
       const results = await Promise.allSettled(packs.map(async (pack) => {
         const response = await fetch(pack.file, { cache: 'no-store' });

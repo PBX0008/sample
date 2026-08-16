@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_VERSION = 'pbx-nclex-pwa-v17';
+const CACHE_VERSION = 'pbx-nclex-pwa-v18';
 const APP_CACHE = `${CACHE_VERSION}-app`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const APP_SHELL = [
@@ -34,26 +34,7 @@ const APP_SHELL = [
   "assets/icons/icon-maskable-512.png",
   "assets/icons/apple-touch-icon.png",
   "assets/icons/favicon-32.png",
-  "questions/cardiology.json",
-  "questions/endocrinology.json",
-  "questions/final1.json",
-  "questions/final10.json",
-  "questions/final2.json",
-  "questions/final3.json",
-  "questions/final4.json",
-  "questions/final5.json",
-  "questions/final6.json",
-  "questions/final7.json",
-  "questions/final8.json",
-  "questions/final9.json",
-  "questions/gastroinstestinal.json",
-  "questions/gynaecology.json",
-  "questions/mental-health.json",
-  "questions/musculoskeletal.json",
-  "questions/neurology.json",
-  "questions/pediatrics.json",
-  "questions/renal-reproductive.json",
-  "questions/respiratory.json"
+  "questions/SAMPLE.json"
 ];
 
 self.addEventListener('install', event => {
