@@ -35,6 +35,8 @@
   --bg-right: #ffffff;
   --text-main: #111111;
   --border-color: #ffffff;
+  --pbx-visible-bottom: 100dvh;
+  --pbx-visual-bottom: 0px;
 }
 
 /* Google Material Symbols Icons */
@@ -1330,7 +1332,7 @@ body.text-size-3 { --desktop-content-size: 19px; --desktop-content-line: 1.72; }
   display: none;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 767px) {
   html,
   body {
     width: 100%;
@@ -1599,7 +1601,7 @@ body.text-size-3 { --desktop-content-size: 19px; --desktop-content-line: 1.72; }
   /* One scrolling column on phones: result box first, explanation directly below it. */
   .main,
   .main.show-result {
-    height: calc(100dvh - 44px - 28px - 34px);
+    height: calc(var(--pbx-visible-bottom, 100dvh) - 44px - 28px - 34px);
     min-height: 0;
     display: block;
     overflow-x: hidden;
@@ -1804,7 +1806,7 @@ body.text-size-3 { --desktop-content-size: 19px; --desktop-content-line: 1.72; }
     z-index: 300;
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: var(--pbx-visual-bottom, 0px);
     height: 34px;
     padding: 0;
     display: grid;
@@ -1812,6 +1814,21 @@ body.text-size-3 { --desktop-content-size: 19px; --desktop-content-line: 1.72; }
     align-items: stretch;
     background: var(--navy);
     color: #ffffff;
+    transform: translate3d(0,0,0);
+    -webkit-transform: translate3d(0,0,0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .mobile-bottombar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: var(--pbx-visual-bottom, 0px);
+    background: var(--navy);
+    pointer-events: none;
   }
 
   .mobile-nav-cell {
@@ -1887,6 +1904,8 @@ body.text-size-3 { --desktop-content-size: 19px; --desktop-content-line: 1.72; }
 }
 
 </style>
+  <script src="assets/auth.js"></script>
+  <script>window.PBXAuth && window.PBXAuth.requireValidAccess();</script>
 </head>
 
 <body>
@@ -3216,5 +3235,27 @@ function speakExplanation() {
 </script>
 
   <script src="assets/button-sound.js" defer></script>
+<script>
+(function () {
+  function syncMobileVisualViewport() {
+    const vv = window.visualViewport;
+    const layoutHeight = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
+    const offsetTop = vv ? Math.max(0, Number(vv.offsetTop || 0)) : 0;
+    const visibleHeight = vv ? Math.max(1, Number(vv.height || layoutHeight)) : layoutHeight;
+    const visibleBottom = Math.min(layoutHeight, offsetTop + visibleHeight);
+    const hiddenBottom = Math.max(0, layoutHeight - visibleBottom);
+    document.documentElement.style.setProperty('--pbx-visible-bottom', `${visibleBottom}px`);
+    document.documentElement.style.setProperty('--pbx-visual-bottom', `${hiddenBottom}px`);
+  }
+
+  syncMobileVisualViewport();
+  window.addEventListener('resize', syncMobileVisualViewport, { passive: true });
+  window.addEventListener('orientationchange', syncMobileVisualViewport, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncMobileVisualViewport, { passive: true });
+    window.visualViewport.addEventListener('scroll', syncMobileVisualViewport, { passive: true });
+  }
+})();
+</script>
 </body>
 </html>

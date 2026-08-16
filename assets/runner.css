@@ -1,12 +1,12 @@
 :root{--page-blue:#d9ecfb;--page-blue-2:#b9dcf5;--panel-top:#f5fbff;--panel-bottom:#d9ecfb;--border:#86b9dd;--text:#153e67;--muted:#5e7891;--green:#27bf78;--red:#ed5555;--yellow:#f0bd35;--cyan:#319fd3;--gray:#8fa4b8;--deep:#153e67}
 *{box-sizing:border-box}
-:root{--pwa-safe-top:env(safe-area-inset-top,0px);--pwa-safe-bottom:env(safe-area-inset-bottom,0px)}
+:root{--pwa-safe-top:env(safe-area-inset-top,0px);--pwa-safe-bottom:env(safe-area-inset-bottom,0px);--pwa-visual-top:0px;--pwa-visual-height:100dvh}
 html,body{width:100%;height:100%;margin:0;overflow:hidden;font-family:"Helvetica Neue",Arial,sans-serif;background:#0067A9}
 .hidden{display:none!important}
 /* The test runs in an iframe. iOS safe-area variables must be handled by this
    top-level PWA document so the iframe never sits under the status bar or
    leaves the parent's pale background exposed below the navigation. */
-#testFrame{position:fixed;left:0;top:var(--pwa-safe-top);width:100%;height:calc(100vh - var(--pwa-safe-top));height:calc(100dvh - var(--pwa-safe-top));display:block;border:0;background:#fff}
+#testFrame{position:fixed;left:0;top:calc(var(--pwa-safe-top) + var(--pwa-visual-top));width:100%;height:calc(var(--pwa-visual-height) - var(--pwa-safe-top));display:block;border:0;background:#fff}
 .loading-screen{position:fixed;inset:var(--pwa-safe-top) 0 var(--pwa-safe-bottom);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(145deg,#eaf6ff,var(--page-blue-2));color:#153e67}.loader{width:42px;height:42px;border:4px solid rgba(21,62,103,.18);border-top-color:#2877ad;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .result-screen{position:fixed;inset:var(--pwa-safe-top) 0 var(--pwa-safe-bottom);z-index:60;padding:clamp(12px,3vw,30px);overflow:auto;color:var(--text);background:radial-gradient(circle at 18% 8%,rgba(255,255,255,.86),transparent 31%),linear-gradient(145deg,#eaf6ff 0%,var(--page-blue) 46%,var(--page-blue-2) 100%)}
 .result-card{width:min(960px,100%);margin:auto;border:1px solid var(--border);border-radius:22px;background:linear-gradient(165deg,rgba(247,252,255,.99),rgba(211,234,250,.99));box-shadow:inset 0 1px 0 #fff,0 14px 36px rgba(40,87,126,.18);overflow:hidden}
@@ -34,13 +34,12 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;font-family:"Helvetica
    full-height and iPhone PWA clear of the status area without a bottom gap. */
 #testFrame {
   position: fixed !important;
-  top: var(--pwa-safe-top) !important;
+  top: calc(var(--pwa-safe-top) + var(--pwa-visual-top)) !important;
   right: auto !important;
   bottom: auto !important;
   left: 0 !important;
   width: 100% !important;
-  height: calc(100vh - var(--pwa-safe-top)) !important;
-  height: calc(100dvh - var(--pwa-safe-top)) !important;
+  height: calc(var(--pwa-visual-height) - var(--pwa-safe-top)) !important;
   min-height: 0 !important;
   margin: 0 !important;
   border: 0 !important;

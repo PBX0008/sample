@@ -16,6 +16,24 @@
   let hasFinished = reviewRequested;
   let missionAudioUnlocked = false;
 
+  // Android Chrome/PWA may keep a taller layout viewport than the actually
+  // visible screen. Size the iframe from VisualViewport so the test's fixed
+  // mobile navigation cannot end up behind the Android system/browser bar.
+  function syncRunnerViewport() {
+    const vv = window.visualViewport;
+    const visualTop = vv ? Math.max(0, Number(vv.offsetTop || 0)) : 0;
+    const visualHeight = vv ? Math.max(1, Number(vv.height || window.innerHeight)) : Math.max(1, window.innerHeight);
+    document.documentElement.style.setProperty('--pwa-visual-top', `${visualTop}px`);
+    document.documentElement.style.setProperty('--pwa-visual-height', `${visualHeight}px`);
+  }
+  syncRunnerViewport();
+  window.addEventListener('resize', syncRunnerViewport, { passive: true });
+  window.addEventListener('orientationchange', syncRunnerViewport, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncRunnerViewport, { passive: true });
+    window.visualViewport.addEventListener('scroll', syncRunnerViewport, { passive: true });
+  }
+
   const getStore = (key) => { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) { return {}; } };
   const saveStore = (key, value) => localStorage.setItem(key, JSON.stringify(value));
   const pct = (value, total) => total > 0 ? Math.round((value / total) * 100) : 0;
